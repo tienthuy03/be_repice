@@ -9,10 +9,12 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
+    "dev:fresh": "lsof -ti:3000 | xargs kill -9 2>/dev/null; nodemon src/index.js",
     "scrape": "node src/scrape.js",
     "seed": "node src/seed.js",
     "reset": "node src/seed.js --force",
-    "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.js"
+    "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.js",
+    "fix:sequences": "node scripts/fix-sequences.js"
   },
   "dependencies": {
     "axios": "^1.6.0",

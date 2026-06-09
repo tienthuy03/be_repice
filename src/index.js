@@ -1,6 +1,8 @@
+const dotenv = require('dotenv');
+dotenv.config(); // ✅ Phải load .env TRƯỚC khi require bất kỳ module nào đọc process.env
+
 const express = require('express');
 const cors = require('cors');
-const dotenv = require('dotenv');
 const fs = require('fs');
 const path = require('path');
 const swaggerJsDoc = require('swagger-jsdoc');
@@ -17,7 +19,7 @@ const aiAssistantRoutes = require('./routes/aiAssistant');
 const nutritionRoutes = require('./routes/nutrition');
 const gamificationRoutes = require('./routes/gamification');
 
-dotenv.config();
+// dotenv.config() đã được gọi ở trên cùng
 
 const uploadsDir = path.join(__dirname, '../public/uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
@@ -26,7 +28,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', database: process.env.DATABASE_URL ? 'postgres' : 'sqlite' });
+  res.json({ status: 'ok', database: 'postgres' });
 });
 
 app.use(cors());

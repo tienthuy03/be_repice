@@ -105,6 +105,7 @@ router.post('/chat', auth, async (req, res) => {
     }
 
     const API_KEY = process.env.GEMINI_API_KEY;
+    console.log("Gemini API Key: ", API_KEY);
     const cleanMsg = message.toLowerCase();
 
     // Context description helper

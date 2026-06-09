@@ -21,13 +21,16 @@ const sqlite = new Sequelize({
   logging: false,
 });
 
+const usePostgresSsl =
+  process.env.DB_SSL === 'true' ||
+  /neon\.tech|render\.com|supabase\.co|sslmode=require/i.test(databaseUrl);
+
 const postgres = new Sequelize(databaseUrl, {
   dialect: 'postgres',
   logging: false,
-  dialectOptions:
-    process.env.DB_SSL === 'true'
-      ? { ssl: { require: true, rejectUnauthorized: false } }
-      : {},
+  dialectOptions: usePostgresSsl
+    ? { ssl: { require: true, rejectUnauthorized: false } }
+    : {},
 });
 
 // Thứ tự copy theo foreign key
@@ -50,6 +53,14 @@ const TABLE_ORDER = [
   'UserChallenges',
 ];
 
+function normalizeValue(tableName, column, value) {
+  if (tableName === 'MealPlans' && column === 'mealType' && typeof value === 'string') {
+    const map = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
+    return map[value.toLowerCase()] || value;
+  }
+  return value;
+}
+
 async function copyTable(tableName) {
   const [rows] = await sqlite.query(`SELECT * FROM "${tableName}"`);
   if (!rows.length) {
@@ -62,9 +73,9 @@ async function copyTable(tableName) {
 
   for (const row of rows) {
     const placeholders = columns.map((_, i) => `$${i + 1}`).join(', ');
-    const values = columns.map((col) => row[col]);
+    const values = columns.map((col) => normalizeValue(tableName, col, row[col]));
     await postgres.query(
-      `INSERT INTO "${tableName}" (${colList}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
+      `INSERT INTO "${tableName}" (${colList}) VALUES (${placeholders})`,
       { bind: values },
     );
   }
@@ -84,6 +95,16 @@ async function main() {
   process.env.DATABASE_URL = databaseUrl;
   const { sequelize } = require('../src/models');
   await sequelize.sync();
+
+  console.log('Xóa dữ liệu cũ trên Postgres trước khi import...');
+  await postgres.query(`
+    TRUNCATE TABLE
+      "UserChallenges", "UserBadges", "ChefProfiles", "UserNutritions",
+      "MealPlans", "SavedShoppingLists", "ShoppingItems", "ReviewLikes",
+      "Follows", "Favorites", "Comments", "Reviews", "Recipes",
+      "Challenges", "Badges", "Users"
+    RESTART IDENTITY CASCADE
+  `);
 
   console.log('Copy dữ liệu SQLite → Postgres...');
   for (const table of TABLE_ORDER) {
